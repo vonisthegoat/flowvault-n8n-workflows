@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowVault — 15 Plug-and-Play n8n AI Workflows</title>
+<meta name="description" content="FlowVault: 15 plug-and-play n8n AI workflows. Import in 5 minutes, save 20+ hours a week. Free 3-workflow starter pack.">
+<style>
+:root{--bg:#090d16;--card:#111827;--card2:#0d1320;--line:#1f2937;--text:#e5e7eb;--muted:#9ca3af;--accent:#10b981;--accent2:#34d399}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif}
+a{color:var(--accent2);text-decoration:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;z-index:20;background:rgba(9,13,22,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-weight:800;font-size:20px;color:#fff}.logo span{color:var(--accent)}
+nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0}nav ul a{color:var(--muted);font-size:15px}nav ul a:hover{color:#fff}
+.btn{display:inline-block;padding:12px 22px;border-radius:10px;font-weight:600;border:1px solid transparent;cursor:pointer;font-size:16px;transition:.15s}
+.btn-primary{background:var(--accent);color:#04120c}.btn-primary:hover{background:var(--accent2)}
+.btn-ghost{border-color:#374151;color:#fff;background:transparent}.btn-ghost:hover{border-color:var(--accent)}
+.btn-sm{padding:8px 14px;font-size:14px}
+.hero{padding:90px 0 70px;text-align:center;background:radial-gradient(600px 300px at 50% 0%,rgba(16,185,129,.18),transparent 70%)}
+.badge{display:inline-block;padding:5px 14px;border-radius:999px;border:1px solid rgba(16,185,129,.4);color:var(--accent2);font-size:13px;margin-bottom:20px}
+h1{font-size:clamp(30px,5vw,54px);line-height:1.15;margin:0 auto 18px;max-width:900px;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--accent)}
+.lead{color:var(--muted);font-size:18px;max-width:680px;margin:0 auto 30px}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+section{padding:70px 0;border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.5vw,36px);margin:0 0 10px;text-align:center;letter-spacing:-.01em}
+.sub{color:var(--muted);text-align:center;margin:0 auto 36px;max-width:640px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 8px;font-size:18px}.card p{color:var(--muted);margin:0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:26px}
+.tab{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--muted);cursor:pointer;font-size:14px}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#04120c;font-weight:600}
+.wgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.w{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:8px}
+.w:hover{border-color:var(--accent);transform:translateY(-2px)}
+.w .num{font-size:12px;color:var(--accent2);font-weight:700;letter-spacing:.08em}
+.w h3{margin:0;font-size:17px}.w p{margin:0;color:var(--muted);font-size:14px;flex:1}
+.w .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:6px;background:rgba(16,185,129,.15);color:var(--accent2);font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal.open{display:flex}
+.modal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:620px;width:100%;padding:28px;max-height:90vh;overflow:auto;position:relative}
+.close{position:absolute;top:12px;right:16px;background:none;border:none;color:var(--muted);font-size:26px;cursor:pointer}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 18px}
+.pipe span{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px}
+.pipe i{color:var(--accent);font-style:normal;align-self:center}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:18px}
+.kv div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px}.kv small{color:var(--muted);display:block}.kv b{font-size:15px}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:24px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px}
+.field{margin-bottom:20px}.field label{display:flex;justify-content:space-between;font-size:15px;margin-bottom:6px}.field label b{color:var(--accent2)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.res{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:16px}.res small{color:var(--muted)}.res b{display:block;font-size:28px;color:#fff;margin-top:4px}
+.res.big{grid-column:1/-1;border-color:rgba(16,185,129,.5)}.res.big b{color:var(--accent2)}
+.pricing{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-direction:column}
+.plan.featured{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),0 20px 60px rgba(16,185,129,.12)}
+.plan h3{margin:0 0 6px}.price{font-size:40px;font-weight:800;margin:8px 0}.price small{font-size:15px;color:var(--muted);font-weight:400}
+.plan ul{padding-left:18px;color:var(--muted);flex:1;margin:10px 0 22px}.plan li{margin:6px 0}
+.dl{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}details p{color:var(--muted);margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px;text-align:center}
+@media(max-width:860px){.grid3,.wgrid,.pricing{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr}nav ul li.hide-m{display:none}}
+@media(max-width:560px){.grid3,.wgrid,.pricing,.kv{grid-template-columns:1fr}.hero{padding:60px 0 50px}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#">Flow<span>Vault</span></a>
+  <ul><li class="hide-m"><a href="#workflows">Workflows</a></li><li class="hide-m"><a href="#roi">ROI Calculator</a></li><li><a href="#pricing">Pricing</a></li><li class="hide-m"><a href="#faq">FAQ</a></li></ul>
+  <a class="btn btn-primary btn-sm" href="https://getflowvault.gumroad.com/l/flowvault-pro" target="_blank" rel="noopener">Buy Pro · $49</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="badge">n8n + OpenAI · No-code · Instant download</div>
+  <h1>FlowVault — 15 Plug-and-Play n8n AI Workflows. <em>Import in 5 Minutes.</em> Save 20+ Hours/Week.</h1>
+  <p class="lead">Importable workflow files for leads, support, finance, content and e-commerce. Every workflow ships with setup notes right on the canvas — connect your own credentials and go.</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://getflowvault.gumroad.com/l/flowvault-pro" target="_blank" rel="noopener">Buy Pro Vault — $49</a>
+    <a class="btn btn-ghost" href="#free">Get 3 Workflows Free</a>
+  </div>
+</div></header>
+
+<section style="border-top:none;padding-top:20px"><div class="wrap grid3">
+  <div class="card"><h3>⚡ Real importable .json files</h3><p>Not screenshots or vague guides. Import from file in n8n and the whole node pipeline appears.</p></div>
+  <div class="card"><h3>📝 Setup notes on the canvas</h3><p>Each workflow has a sticky note listing credentials, sheet headers and webhook setup.</p></div>
+  <div class="card"><h3>🛡️ Human-in-the-loop</h3><p>Support and content workflows save drafts for your approval. No API keys are included.</p></div>
+</div></section>
+
+<section id="workflows"><div class="wrap">
+  <h2>15-Workflow Explorer</h2>
+  <p class="sub">Click any workflow to see its node pipeline, setup time, hours saved and required apps. Workflows marked FREE can be downloaded right here.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="wgrid" id="wgrid"></div>
+</div></section>
+
+<section id="roi"><div class="wrap">
+  <h2>Automation ROI Calculator</h2>
+  <p class="sub">Estimate what automating repetitive work is worth to your team.</p>
+  <div class="calc">
+    <div>
+      <div class="field"><label>Team size <b id="vTeam">3 people</b></label><input type="range" id="team" min="1" max="50" value="3"></div>
+      <div class="field"><label>Average hourly cost <b id="vRate">$35/hr</b></label><input type="range" id="rate" min="10" max="150" step="5" value="35"></div>
+      <div class="field"><label>Workflows deployed <b id="vWf">5 workflows</b></label><input type="range" id="wf" min="1" max="15" value="5"></div>
+      <p style="color:var(--muted);font-size:13px;margin:0">Estimate: each workflow saves about 1.5 hours/week for the first person, plus 0.25 hours/week per additional team member (capped at the workflow's own estimate). Actual results vary.</p>
+    </div>
+    <div class="results">
+      <div class="res"><small>Weekly hours saved</small><b id="rHours">—</b></div>
+      <div class="res"><small>Monthly $ saved</small><b id="rMonth">—</b></div>
+      <div class="res big"><small>Annual $ saved</small><b id="rYear">—</b></div>
+      <div class="res big"><small>Payback time on $49 Pro Vault</small><b id="rPay">—</b></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <h2>Pricing</h2>
+  <p class="sub">One-time payments. No subscriptions.</p>
+  <div class="pricing">
+    <div class="plan" id="free">
+      <h3>Free Starter Pack</h3><div class="price">$0</div>
+      <ul><li>3 workflows: AI Lead Qualifier, Email Support Triage, Blog → X/LinkedIn</li><li>Direct download, no signup</li><li>Setup guide in the GitHub repo</li></ul>
+      <a class="btn btn-ghost" href="https://github.com/vonisthegoat/flowvault-n8n-workflows" target="_blank" rel="noopener">View on GitHub</a>
+      <div class="dl">
+        <a href="./workflows/01-ai-lead-qualifier-crm.json" download>⬇ 01 · AI Lead Qualifier → CRM</a>
+        <a href="./workflows/04-ai-email-support-triage.json" download>⬇ 04 · AI Email Support Triage</a>
+        <a href="./workflows/10-blog-to-x-linkedin-repurposer.json" download>⬇ 10 · Blog → X &amp; LinkedIn</a>
+      </div>
+    </div>
+    <div class="plan featured">
+      <span class="tag" style="align-self:flex-start">MOST POPULAR</span>
+      <h3>Pro Vault</h3><div class="price">$49 <small>one-time</small></div>
+      <ul><li>All 15 workflows across 5 categories</li><li>Master Setup Playbook</li><li>Prompt Library with ready-made variations</li><li>Free updates to the bundle</li></ul>
+      <a class="btn btn-primary" href="https://getflowvault.gumroad.com/l/flowvault-pro" target="_blank" rel="noopener">Get the Pro Vault</a>
+    </div>
+    <div class="plan">
+      <h3>Done-For-You 48-Hour Install</h3><div class="price">$299 <small>one-time</small></div>
+      <ul><li>Up to 3 workflows installed in your n8n</li><li>Customized to your apps and tone</li><li>Tested end-to-end within 48 hours</li><li>Includes the full Pro Vault</li></ul>
+      <a class="btn btn-ghost" href="https://getflowvault.gumroad.com/l/dfy-install" target="_blank" rel="noopener">Order the Install</a>
+    </div>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap" style="max-width:820px">
+  <h2>FAQ</h2><div style="height:26px"></div>
+  <details open><summary>Do I need to know how to code?</summary><p>No. Import the .json file into n8n, follow the sticky note, and connect your credentials.</p></details>
+  <details><summary>What do I need to run these?</summary><p>An n8n instance (n8n Cloud or free self-hosted), an OpenAI API key, and accounts for the apps each workflow uses (e.g. Google Sheets, Gmail, Slack, Stripe, Shopify).</p></details>
+  <details><summary>Are AI costs included?</summary><p>No. AI usage is billed by your own OpenAI account. Using gpt-4o-mini keeps costs low.</p></details>
+  <details><summary>Will workflows send emails automatically?</summary><p>Support and content workflows create drafts so you approve before sending. Check each workflow's notes before activating.</p></details>
+  <details><summary>Can I use them for clients?</summary><p>Yes — use and modify them for your own business or clients. Please don't resell or redistribute the files.</p></details>
+  <details><summary>How do I get the Done-For-You install?</summary><p>Order the $299 install on Gumroad. After purchase, reply to your Gumroad receipt with your n8n details and which workflows you want.</p></details>
+</div></section>
+
+<footer><div class="wrap">© 2026 FlowVault · Not affiliated with n8n or OpenAI · <a href="https://github.com/vonisthegoat/flowvault-n8n-workflows" target="_blank" rel="noopener">GitHub</a> · <a href="#pricing">Pricing</a></div></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box">
+  <button class="close" id="close" aria-label="Close">×</button>
+  <div id="mBody"></div>
+</div></div>
+
+<script>
+const CATS=["All","AI Lead Capture & CRM","AI Customer Support","Finance & Admin","Content & Social Engine","E-commerce & Ops"];
+const W=[
+{n:"01",t:"AI Lead Qualifier → CRM",c:0,d:"Scores inbound leads 0–100 and routes hot leads to Slack.",p:["Lead Webhook","Normalize Input","AI Score Lead","Parse AI Result","Log to CRM Sheet","Hot Lead?","Alert Sales / Send Nurture Email","Respond OK"],s:"10 min",h:"3–5",a:"OpenAI, Google Sheets, Slack, Gmail",f:"01-ai-lead-qualifier-crm.json"},
+{n:"02",t:"Website Form Instant Follow-up",c:0,d:"Replies to new form submissions within seconds with a personalized AI email.",p:["Form Webhook","Normalize Input","AI Write Follow-up","Parse AI Result","Send Follow-up to Lead","Notify Team","Respond OK"],s:"10 min",h:"2–3",a:"OpenAI, Gmail/SMTP, Slack"},
+{n:"03",t:"Inbound Lead Enrichment → Slack",c:0,d:"Enriches new leads with company info and posts an AI brief to Slack.",p:["Lead Webhook","Normalize Input","Enrich Company","AI Summarize Lead","Parse AI Result","Log Enriched Lead","Post Brief to Slack","Respond OK"],s:"15 min",h:"2–4",a:"OpenAI, Google Sheets, Slack"},
+{n:"04",t:"AI Email Support Triage",c:1,d:"Tags support emails by category, urgency and sentiment and drafts replies.",p:["New Support Email","Normalize Input","AI Triage Email","Parse AI Result","Log to Support Sheet","Create Draft Reply","High Urgency?","Alert Support Channel"],s:"10 min",h:"4–6",a:"Gmail, OpenAI, Google Sheets, Slack",f:"04-ai-email-support-triage.json"},
+{n:"05",t:"FAQ Auto-Drafter for Gmail",c:1,d:"Drafts answers to common customer questions from your FAQ knowledge base.",p:["New Customer Question","Normalize Input","FAQ Knowledge Base","AI Draft FAQ Answer","Parse AI Result","Save Gmail Draft"],s:"10 min",h:"3–5",a:"Gmail, OpenAI"},
+{n:"06",t:"Negative Review Alert & Response",c:1,d:"Detects negative reviews, alerts the team and drafts a response.",p:["Review Webhook","Normalize Input","AI Analyze Review","Parse AI Result","Negative?","Alert Negative Review","Draft Response Email","Respond OK"],s:"15 min",h:"1–3",a:"OpenAI, Slack, Gmail"},
+{n:"07",t:"Invoice PDF → Google Sheets",c:2,d:"Pulls invoice PDFs from email and extracts fields into a spreadsheet.",p:["Invoice Email Received","Extract PDF Text","AI Extract Invoice Fields","Parse AI Result","Append to Invoices Sheet"],s:"15 min",h:"2–4",a:"Gmail, OpenAI, Google Sheets"},
+{n:"08",t:"Stripe Failed Payment Recovery",c:2,d:"Writes and sends a friendly recovery email when a Stripe payment fails.",p:["Stripe Failed Payment","Normalize Input","Is Payment Failed?","AI Write Recovery Email","Parse AI Result","Send Recovery Email","Log to Slack","Respond OK"],s:"15 min",h:"1–2",a:"Stripe, OpenAI, Email, Slack"},
+{n:"09",t:"Weekly KPI Executive Digest",c:2,d:"Every Monday, computes KPIs from a sheet and sends an AI-written digest.",p:["Every Monday 8am","Read KPI Sheet","Compute Weekly KPIs","AI Write Digest","Extract Digest Text","Email Digest","Post Digest to Slack"],s:"15 min",h:"1–2",a:"Google Sheets, OpenAI, Gmail, Slack"},
+{n:"10",t:"Blog → X & LinkedIn Repurposer",c:3,d:"Turns a blog post into X posts, a thread and a LinkedIn post as drafts.",p:["Blog Webhook","Normalize Input","Fetch Blog Page","Clean Article Text","AI Repurpose Content","Parse AI Result","Save Social Drafts","Return Drafts"],s:"10 min",h:"3–4",a:"OpenAI, Google Sheets",f:"10-blog-to-x-linkedin-repurposer.json"},
+{n:"11",t:"YouTube Transcript → Newsletter",c:3,d:"Converts a video transcript into a newsletter draft.",p:["Video Webhook","Normalize Input","Fetch Captions","Clean Transcript","AI Write Newsletter","Parse AI Result","Create Newsletter Draft","Respond OK"],s:"15 min",h:"2–3",a:"OpenAI, Google (drafts)"},
+{n:"12",t:"RSS Industry News Curated Posts",c:3,d:"Daily AI-curated roundup of industry news posted to Slack.",p:["Daily 7am","Feed List","Read RSS Feed","Pick Top Stories","AI Curate Roundup","Extract Roundup","Post Roundup to Slack"],s:"10 min",h:"1–2",a:"RSS, OpenAI, Slack"},
+{n:"13",t:"Shopify VIP Order Slack Alert",c:4,d:"Pings Slack and logs the order when a high-value Shopify order comes in.",p:["Shopify Order Webhook","Normalize Input","VIP Order?","Alert VIP Order","Log VIP Order","Respond OK"],s:"10 min",h:"1–2",a:"Shopify, Slack, Google Sheets"},
+{n:"14",t:"Abandoned Cart AI Win-back",c:4,d:"Waits after an abandoned checkout and sends a personalized win-back email.",p:["Checkout Webhook","Normalize Input","Wait 1 Hour","Check If Completed","Still Abandoned?","AI Write Win-back Email","Parse AI Result","Send Win-back Email","Respond OK"],s:"20 min",h:"1–3",a:"Shopify/checkout webhook, OpenAI, Email"},
+{n:"15",t:"Competitor Price Change Monitor",c:4,d:"Checks competitor product pages daily and alerts on price changes.",p:["Daily 6am","Read Competitors","Fetch Product Page","Extract & Compare Prices","Alert Price Change"],s:"20 min",h:"1–3",a:"Google Sheets, HTTP, Slack/Email"}
+];
+let cur=0;
+const tabs=document.getElementById("tabs"),grid=document.getElementById("wgrid");
+CATS.forEach((c,i)=>{const b=document.createElement("button");b.className="tab"+(i===0?" active":"");b.textContent=c;b.onclick=()=>{cur=i;[...tabs.children].forEach((x,j)=>x.classList.toggle("active",j===i));render()};tabs.appendChild(b)});
+function render(){grid.innerHTML="";W.filter(w=>cur===0||w.c===cur-1).forEach(w=>{const d=document.createElement("div");d.className="w";d.tabIndex=0;
+d.innerHTML='<div class="num">WORKFLOW '+w.n+(w.f?' <span class="tag">FREE</span>':'')+'</div><h3>'+w.t+'</h3><p>'+w.d+'</p><div class="meta"><span>'+CATS[w.c+1]+'</span><span>~'+w.h+' h/wk</span></div>';
+d.onclick=()=>open(w);d.onkeydown=e=>{if(e.key==="Enter")open(w)};grid.appendChild(d)})}
+const modal=document.getElementById("modal");
+function open(w){document.getElementById("mBody").innerHTML='<div class="num" style="color:var(--accent2);font-weight:700;font-size:12px">WORKFLOW '+w.n+' · '+CATS[w.c+1]+(w.f?' <span class="tag">FREE</span>':'')+'</div><h3 style="font-size:22px;margin:6px 0">'+w.t+'</h3><p style="color:var(--muted)">'+w.d+'</p><div class="kv"><div><small>Setup time</small><b>'+w.s+'</b></div><div><small>Hours saved / week</small><b>~'+w.h+'</b></div><div><small>Required apps</small><b>'+w.a+'</b></div></div><small style="color:var(--muted)">Node pipeline</small><div class="pipe">'+w.p.map(x=>'<span>'+x+'</span>').join('<i>→</i>')+'</div>'+(w.f?'<a class="btn btn-primary" href="./workflows/'+w.f+'" download>Download free .json</a>':'<a class="btn btn-primary" href="https://getflowvault.gumroad.com/l/flowvault-pro" target="_blank" rel="noopener">Get it in the Pro Vault — $49</a>');modal.classList.add("open")}
+document.getElementById("close").onclick=()=>modal.classList.remove("open");
+modal.onclick=e=>{if(e.target===modal)modal.classList.remove("open")};
+document.onkeydown=e=>{if(e.key==="Escape")modal.classList.remove("open")};
+render();
+const $=id=>document.getElementById(id),fmt=n=>"$"+Math.round(n).toLocaleString();
+function calc(){const t=+$("team").value,r=+$("rate").value,k=+$("wf").value;
+const per=Math.min(1.5+0.25*(t-1),1.5*t),hrs=per*k,wk=hrs*r,yr=wk*52;
+$("vTeam").textContent=t+(t===1?" person":" people");$("vRate").textContent="$"+r+"/hr";$("vWf").textContent=k+(k===1?" workflow":" workflows");
+$("rHours").textContent=hrs.toFixed(1)+" h";$("rMonth").textContent=fmt(yr/12);$("rYear").textContent=fmt(yr);
+const days=49/(wk/7);$("rPay").textContent=days<1?Math.max(1,Math.round(days*24))+" hours":(days<14?days.toFixed(1)+" days":(days/7).toFixed(1)+" weeks")}
+["team","rate","wf"].forEach(id=>$(id).oninput=calc);calc();
+</script>
+</body>
+</html>
