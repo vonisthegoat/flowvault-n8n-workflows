@@ -1,0 +1,473 @@
+{
+  "name": "FlowVault 01 - AI Lead Qualifier to CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Setup\n### 01 - AI Lead Qualifier -> CRM\n1. Connect **OpenAI**, **Google Sheets**, **Slack** and **Gmail** credentials.\n2. Create a Google Sheet with a tab named `Leads` and headers: `timestamp, name, email, company, message, score, tier, reason`.\n3. Set env vars `FLOWVAULT_SHEET_ID` and `FLOWVAULT_SLACK_CHANNEL_ID` (or paste IDs into the nodes).\n4. Point your website/Typeform/Tally webhook to the **Production URL** of `Lead Webhook`.\n5. Leads scoring >= 70 are marked HOT and ping Slack; others get a friendly nurture email.\n6. Edit the scoring prompt in `AI Score Lead` to match your ideal customer.",
+        "width": 560,
+        "height": 460,
+        "color": 4
+      },
+      "id": "c185ae72-6e7c-545a-bd07-d0ea8f19aee2",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flowvault-lead-qualifier",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "16134211-7b5d-5b32-ab13-9503f862e920",
+      "name": "Lead Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "60545c19-1547-5e70-a5e9-ab94cb64aa58"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "61787222-19f2-5d8c-a315-3d36b2fc3a89",
+              "name": "name",
+              "value": "={{ $json.body?.name ?? $json.name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "53472270-567d-5121-bfbe-9cd7d662cff4",
+              "name": "email",
+              "value": "={{ $json.body?.email ?? $json.email ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "65bfe2f2-1e37-50e0-b5ee-89ae9fb3c8bd",
+              "name": "company",
+              "value": "={{ $json.body?.company ?? $json.company ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "11a27d5f-1e1d-5a24-8bf2-97f9c816fa7c",
+              "name": "message",
+              "value": "={{ $json.body?.message ?? $json.message ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "80936a42-b845-55d9-85cd-00686eec35d3",
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "31485d8a-306c-5231-983f-97dc6881fafd",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "type": "text",
+              "role": "system",
+              "content": "You are a B2B sales qualification assistant. Score inbound leads 0-100 on fit and buying intent. Reply ONLY with JSON: {\"score\": number, \"tier\": \"hot|warm|cold\", \"reason\": \"one sentence\"}."
+            },
+            {
+              "type": "text",
+              "role": "user",
+              "content": "Lead name: {{ $json.name }}\nCompany: {{ $json.company }}\nEmail: {{ $json.email }}\nMessage: {{ $json.message }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "9a9818e5-f76f-5183-b1b0-f75bbcc72aa8",
+      "name": "AI Score Lead",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractText = (raw) => {\n  if (!raw) return '';\n  if (typeof raw === 'string') return raw;\n  if (typeof raw.output === 'string') return raw.output;\n  if (Array.isArray(raw.output)) {\n    const parts = [];\n    for (const o of raw.output) {\n      if (typeof o === 'string') parts.push(o);\n      else if (typeof o?.content === 'string') parts.push(o.content);\n      else if (Array.isArray(o?.content)) for (const c of o.content) if (c?.text) parts.push(typeof c.text === 'string' ? c.text : (c.text.value ?? ''));\n    }\n    if (parts.length) return parts.join('\\n');\n  }\n  if (raw.output_text) return raw.output_text;\n  if (raw.message?.content) return raw.message.content;\n  if (raw.choices?.[0]?.message?.content) return raw.choices[0].message.content;\n  if (typeof raw.text === 'string') return raw.text;\n  return JSON.stringify(raw);\n};\n// Normalize the AI output across n8n OpenAI node versions and parse JSON safely\nconst raw = $input.first().json;\nlet text = extractText(raw);\nif (typeof text !== 'string') text = JSON.stringify(text);\ntext = text.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw_text: text }; }\nconst src = $('Normalize Input').first().json;\nreturn [{ json: { ...src, ...parsed } }];"
+      },
+      "id": "6254430c-ca65-5fbc-852c-da51f444afb8",
+      "name": "Parse AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.FLOWVAULT_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "name": "={{ $json.name }}",
+            "email": "={{ $json.email }}",
+            "company": "={{ $json.company }}",
+            "message": "={{ $json.message }}",
+            "score": "={{ $json.score ?? '' }}",
+            "tier": "={{ $json.tier ?? '' }}",
+            "reason": "={{ $json.reason ?? $json.raw_text ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tier",
+              "displayName": "tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c702105e-b00f-5b50-9b1a-3e22fcb6fcd9",
+      "name": "Log to CRM Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e5143bfb-ddc2-5ede-af19-bc20e8e0ea5a",
+              "leftValue": "={{ $('Parse AI Result').item.json.score ?? 0 }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fb153699-0d01-5a73-a93b-8f3fc25e75fc",
+      "name": "Hot Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.FLOWVAULT_SLACK_CHANNEL_ID || 'YOUR_SLACK_CHANNEL_ID' }}"
+        },
+        "text": ":fire: *HOT lead* ({{ $('Parse AI Result').item.json.score }}/100)\\n*{{ $('Parse AI Result').item.json.name }}* - {{ $('Parse AI Result').item.json.company }}\\n{{ $('Parse AI Result').item.json.email }}\\n_{{ $('Parse AI Result').item.json.reason }}_\\nMessage: {{ $('Parse AI Result').item.json.message }}",
+        "otherOptions": {}
+      },
+      "id": "ce810f9d-01e8-5ed7-aa5b-3f68f8ae95c0",
+      "name": "Alert Sales (HOT)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1320,
+        -100
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse AI Result').item.json.email }}",
+        "subject": "Thanks for reaching out, {{ $('Parse AI Result').item.json.name }}",
+        "message": "Hi {{ $('Parse AI Result').item.json.name }},\n\nThanks for contacting us. We received your message and will follow up shortly. In the meantime, reply to this email with any questions.\n\nBest,\nThe Team",
+        "options": {}
+      },
+      "id": "43d3f9d9-8988-5023-a897-b7ea660ae1cd",
+      "name": "Send Nurture Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        120
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, tier: $('Parse AI Result').item.json.tier ?? 'unknown' }) }}",
+        "options": {}
+      },
+      "id": "73c8ae48-5dae-564e-b0a0-039bd2f720ba",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Lead Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "AI Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Result": {
+      "main": [
+        [
+          {
+            "node": "Log to CRM Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to CRM Sheet": {
+      "main": [
+        [
+          {
+            "node": "Hot Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot Lead?": {
+      "main": [
+        [
+          {
+            "node": "Alert Sales (HOT)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Nurture Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert Sales (HOT)": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Nurture Email": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "templateId": "flowvault-01",
+    "flowvault": {
+      "version": "1.0",
+      "description": "Scores inbound leads with AI, logs to Google Sheets CRM, alerts Slack on hot leads.",
+      "docs": "SETUP-PLAYBOOK.md"
+    }
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "FlowVault"
+    }
+  ]
+}

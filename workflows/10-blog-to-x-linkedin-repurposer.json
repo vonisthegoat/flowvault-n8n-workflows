@@ -1,0 +1,371 @@
+{
+  "name": "FlowVault 10 - Blog to X and LinkedIn Repurposer",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Setup\n### 10 - Blog -> X & LinkedIn Repurposer\n1. Connect **OpenAI** and **Google Sheets** credentials.\n2. POST `{ \"url\": \"https://yourblog.com/post\" }` (or `{ \"title\": \"...\", \"content\": \"...\" }`) to `Blog Webhook`.\n3. If a URL is given, `Fetch Blog Page` downloads it and `Clean Article Text` strips HTML.\n4. AI writes 3 X posts, 1 X thread and 1 LinkedIn post. Output is saved to Sheet tab `Social Drafts` (`created, title, x_posts, x_thread, linkedin_post, source`) for review - nothing is auto-published.\n5. Adjust brand voice in the system prompt.",
+        "width": 560,
+        "height": 480,
+        "color": 4
+      },
+      "id": "f3e000ba-941c-57ea-b6d7-3bea1682f182",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flowvault-blog-repurpose",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "4973156b-7b20-512f-9f2d-ff435fc8c977",
+      "name": "Blog Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5547c646-1d08-5651-8a0e-e21bb1851c39"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8c11d45-0b52-50d7-acc5-8a1f4f8f19a3",
+              "name": "url",
+              "value": "={{ $json.body?.url ?? $json.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "72f2656d-fa57-5009-b23d-6eafb1e1204a",
+              "name": "title",
+              "value": "={{ $json.body?.title ?? $json.title ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "d6a8d903-7770-5d64-af50-4901ced360fb",
+              "name": "content",
+              "value": "={{ $json.body?.content ?? $json.content ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "19390888-3195-5e81-ab76-a7d7bb827820",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url || 'https://example.com' }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "5f619159-efaa-5bd1-994f-16259bb49982",
+      "name": "Fetch Blog Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Normalize Input').first().json;\nlet text = src.content || '';\nif (!text) {\n  const html = String($input.first().json.data ?? $input.first().json.body ?? '');\n  text = html.replace(/<script[\\s\\S]*?<\\/script>/gi,' ').replace(/<style[\\s\\S]*?<\\/style>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/\\s+/g,' ').trim();\n}\nreturn [{ json: { url: src.url, title: src.title, content: text.slice(0, 12000) } }];"
+      },
+      "id": "81eb4573-f290-55bc-8777-fa547cf541a6",
+      "name": "Clean Article Text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "type": "text",
+              "role": "system",
+              "content": "You are a social media strategist. Repurpose the article into social content in a clear, helpful, non-clickbait voice. Reply ONLY with JSON: {\"x_posts\": [\"post <=280 chars\", \"...\", \"...\"], \"x_thread\": [\"hook\", \"...\"], \"linkedin_post\": \"150-250 word post with line breaks\"}."
+            },
+            {
+              "type": "text",
+              "role": "user",
+              "content": "Title: {{ $json.title }}\nURL: {{ $json.url }}\nArticle:\n{{ $json.content }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "temperature": 0.6
+        }
+      },
+      "id": "c26dcd84-2169-5e9b-b5be-245499b45b62",
+      "name": "AI Repurpose Content",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractText = (raw) => {\n  if (!raw) return '';\n  if (typeof raw === 'string') return raw;\n  if (typeof raw.output === 'string') return raw.output;\n  if (Array.isArray(raw.output)) {\n    const parts = [];\n    for (const o of raw.output) {\n      if (typeof o === 'string') parts.push(o);\n      else if (typeof o?.content === 'string') parts.push(o.content);\n      else if (Array.isArray(o?.content)) for (const c of o.content) if (c?.text) parts.push(typeof c.text === 'string' ? c.text : (c.text.value ?? ''));\n    }\n    if (parts.length) return parts.join('\\n');\n  }\n  if (raw.output_text) return raw.output_text;\n  if (raw.message?.content) return raw.message.content;\n  if (raw.choices?.[0]?.message?.content) return raw.choices[0].message.content;\n  if (typeof raw.text === 'string') return raw.text;\n  return JSON.stringify(raw);\n};\nconst raw=$input.first().json;\nlet text = extractText(raw);\nif (typeof text !== 'string') text = JSON.stringify(text);\ntext = text.replace(/^```(?:json)?\\s*/i,'').replace(/```\\s*$/,'').trim();\nlet p={}; try{p=JSON.parse(text);}catch(e){p={linkedin_post:text};}\nconst src=$('Clean Article Text').first().json;\nreturn [{ json: { created: $now.toISO(), title: src.title || src.url, source: src.url, x_posts: (p.x_posts||[]).join('\\n---\\n'), x_thread: (p.x_thread||[]).join('\\n---\\n'), linkedin_post: p.linkedin_post || '' } }];"
+      },
+      "id": "c8f438b1-9b17-5c56-94ca-cacf62588413",
+      "name": "Parse AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.FLOWVAULT_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Social Drafts"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "created": "={{ $json.created }}",
+            "title": "={{ $json.title }}",
+            "x_posts": "={{ $json.x_posts }}",
+            "x_thread": "={{ $json.x_thread }}",
+            "linkedin_post": "={{ $json.linkedin_post }}",
+            "source": "={{ $json.source }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "created",
+              "displayName": "created",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "x_posts",
+              "displayName": "x_posts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "x_thread",
+              "displayName": "x_thread",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "linkedin_post",
+              "displayName": "linkedin_post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bcce08a1-b7a7-590f-975e-ad3e5fd3bf6a",
+      "name": "Save Social Drafts",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($('Parse AI Result').item.json) }}",
+        "options": {}
+      },
+      "id": "00631324-5ecf-561c-9a72-63093fa793b5",
+      "name": "Return Drafts",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Blog Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Fetch Blog Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Blog Page": {
+      "main": [
+        [
+          {
+            "node": "Clean Article Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Article Text": {
+      "main": [
+        [
+          {
+            "node": "AI Repurpose Content",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Repurpose Content": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Result": {
+      "main": [
+        [
+          {
+            "node": "Save Social Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Social Drafts": {
+      "main": [
+        [
+          {
+            "node": "Return Drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "templateId": "flowvault-10",
+    "flowvault": {
+      "version": "1.0",
+      "description": "Turns a blog post into X posts, an X thread and a LinkedIn post, saved as drafts in Google Sheets.",
+      "docs": "SETUP-PLAYBOOK.md"
+    }
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "FlowVault"
+    }
+  ]
+}

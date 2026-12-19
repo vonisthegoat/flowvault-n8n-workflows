@@ -1,0 +1,465 @@
+{
+  "name": "FlowVault 04 - AI Email Support Triage",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Setup\n### 04 - AI Email Support Triage\n1. Connect **Gmail**, **OpenAI**, **Slack** and **Google Sheets** credentials.\n2. The Gmail Trigger polls unread mail every minute (adjust the poll interval if you like).\n3. AI classifies each email: category, urgency (low/medium/high), sentiment, and writes a suggested reply.\n4. A **draft** reply is created in Gmail (never auto-sent) so a human approves it.\n5. High-urgency emails ping Slack.\n6. Sheet tab `Support Log`: `timestamp, from, subject, category, urgency, sentiment, summary`.",
+        "width": 560,
+        "height": 440,
+        "color": 4
+      },
+      "id": "0ecf7dbe-9a35-5b17-98e0-0f1975a9fa56",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "6daf9998-49d3-53b3-8d9e-42fc89c8f26c",
+      "name": "New Support Email",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe768ba4-8bc1-5300-8e70-d0d8125dd841",
+              "name": "message_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "8a6c7d1c-dce3-599d-92a5-5b1d7c8e8f9a",
+              "name": "from",
+              "value": "={{ $json.from?.value?.[0]?.address ?? $json.from ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "075d197e-9fae-5875-a2bb-45707662726a",
+              "name": "subject",
+              "value": "={{ $json.subject ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "ec683031-b2df-531b-8420-fd03b6ac092c",
+              "name": "body",
+              "value": "={{ $json.text ?? $json.snippet ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "aa66feba-4e17-5056-9689-5b2dda7a2cb0",
+              "name": "timestamp",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ab96364e-d09b-57f1-ba5b-4ae11504b782",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "type": "text",
+              "role": "system",
+              "content": "You are a customer support triage assistant. Classify the email and draft a helpful reply. Reply ONLY with JSON: {\"category\": \"billing|technical|sales|account|other\", \"urgency\": \"low|medium|high\", \"sentiment\": \"positive|neutral|negative\", \"summary\": \"one sentence\", \"draft_reply\": \"polite reply under 120 words\"}. Never promise refunds or dates."
+            },
+            {
+              "type": "text",
+              "role": "user",
+              "content": "From: {{ $json.from }}\nSubject: {{ $json.subject }}\nBody:\n{{ $json.body }}"
+            }
+          ]
+        },
+        "simplify": true,
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "9f7663b1-7683-5c71-bd3d-873139b41462",
+      "name": "AI Triage Email",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_ME",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractText = (raw) => {\n  if (!raw) return '';\n  if (typeof raw === 'string') return raw;\n  if (typeof raw.output === 'string') return raw.output;\n  if (Array.isArray(raw.output)) {\n    const parts = [];\n    for (const o of raw.output) {\n      if (typeof o === 'string') parts.push(o);\n      else if (typeof o?.content === 'string') parts.push(o.content);\n      else if (Array.isArray(o?.content)) for (const c of o.content) if (c?.text) parts.push(typeof c.text === 'string' ? c.text : (c.text.value ?? ''));\n    }\n    if (parts.length) return parts.join('\\n');\n  }\n  if (raw.output_text) return raw.output_text;\n  if (raw.message?.content) return raw.message.content;\n  if (raw.choices?.[0]?.message?.content) return raw.choices[0].message.content;\n  if (typeof raw.text === 'string') return raw.text;\n  return JSON.stringify(raw);\n};\n// Normalize the AI output across n8n OpenAI node versions and parse JSON safely\nconst raw = $input.first().json;\nlet text = extractText(raw);\nif (typeof text !== 'string') text = JSON.stringify(text);\ntext = text.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\nlet parsed = {};\ntry { parsed = JSON.parse(text); } catch (e) { parsed = { raw_text: text }; }\nconst src = $('Normalize Input').first().json;\nreturn [{ json: { ...src, ...parsed } }];"
+      },
+      "id": "1ac40db0-f954-5f8b-b756-5a0995e41029",
+      "name": "Parse AI Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.FLOWVAULT_SHEET_ID || 'YOUR_GOOGLE_SHEET_ID' }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Support Log"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $json.timestamp }}",
+            "from": "={{ $json.from }}",
+            "subject": "={{ $json.subject }}",
+            "category": "={{ $json.category ?? '' }}",
+            "urgency": "={{ $json.urgency ?? '' }}",
+            "sentiment": "={{ $json.sentiment ?? '' }}",
+            "summary": "={{ $json.summary ?? '' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "from",
+              "displayName": "from",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "urgency",
+              "displayName": "urgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sentiment",
+              "displayName": "sentiment",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0b83fc7-a013-5814-8bd9-bf654d058ffe",
+      "name": "Log to Support Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "=Re: {{ $('Parse AI Result').item.json.subject }}",
+        "message": "={{ $('Parse AI Result').item.json.draft_reply ?? '' }}",
+        "options": {
+          "sendTo": "={{ $('Parse AI Result').item.json.from }}",
+          "threadId": "={{ $('Parse AI Result').item.json.message_id }}"
+        }
+      },
+      "id": "9dd63756-e73d-5f61-9e09-aab240e1be16",
+      "name": "Create Draft Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "85f4b2cd-9be0-583b-b896-4910a05f8e9b",
+              "leftValue": "={{ $('Parse AI Result').item.json.urgency ?? 'low' }}",
+              "rightValue": "high",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "449e7483-aca6-5c7f-973f-a437e622f1cc",
+      "name": "High Urgency?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $env.FLOWVAULT_SLACK_CHANNEL_ID || 'YOUR_SLACK_CHANNEL_ID' }}"
+        },
+        "text": ":rotating_light: *High-urgency support email* [{{ $('Parse AI Result').item.json.category }}]\\nFrom: {{ $('Parse AI Result').item.json.from }}\\nSubject: {{ $('Parse AI Result').item.json.subject }}\\n{{ $('Parse AI Result').item.json.summary }}\\n_Draft reply is waiting in Gmail._",
+        "otherOptions": {}
+      },
+      "id": "4d652e2e-6999-5015-92f5-3ab5f3522232",
+      "name": "Alert Support Channel",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1540,
+        -100
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "62f31a55-087c-5aa0-a7a9-6ac9d1f6d0ba",
+      "name": "No Alert",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1540,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "New Support Email": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "AI Triage Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Triage Email": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Result": {
+      "main": [
+        [
+          {
+            "node": "Log to Support Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Support Sheet": {
+      "main": [
+        [
+          {
+            "node": "Create Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Draft Reply": {
+      "main": [
+        [
+          {
+            "node": "High Urgency?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Urgency?": {
+      "main": [
+        [
+          {
+            "node": "Alert Support Channel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "meta": {
+    "templateId": "flowvault-04",
+    "flowvault": {
+      "version": "1.0",
+      "description": "Triages inbound support emails with AI, logs them, creates Gmail draft replies, alerts Slack on urgent issues.",
+      "docs": "SETUP-PLAYBOOK.md"
+    }
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "FlowVault"
+    }
+  ]
+}
