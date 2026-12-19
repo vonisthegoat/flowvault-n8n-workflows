@@ -52,7 +52,7 @@ Want these running in your business without touching n8n? We install and customi
 
 👉 **Get the Done-For-You Install ($299):** https://getflowvault.gumroad.com/l/dfy-install  
 
-💳 **Payment options:** pay by Card/PayPal on Gumroad, or instantly via USDC/SOL on Solana using the **Instant Pay with USDC / SOL (Phantom)** buttons on the [FlowVault storefront](https://vonisthegoat.github.io/flowvault-n8n-workflows/).
+💳 **Instant Crypto Checkout (Solana USDC/SOL & Bitcoin BTC):** use the instant checkout buttons on the [FlowVault storefront](https://vonisthegoat.github.io/flowvault-n8n-workflows/) — Solana (`AqvY47ossjGr3XugMT29oPb2sPSZ3ocHJYTiZhX4JbEB`) or Bitcoin (`bc1qyrudv78x73yfxxdjya2clvll0th2jzxvnr60kj`) — or pay by Card on Gumroad once enabled.
 🌐 **Storefront:** https://vonisthegoat.github.io/flowvault-n8n-workflows/
 
 ---
