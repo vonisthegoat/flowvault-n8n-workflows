@@ -67,6 +67,23 @@ summary{cursor:pointer;font-weight:600}details p{color:var(--muted);margin:10px 
 footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:14px;text-align:center}
 @media(max-width:860px){.grid3,.wgrid,.pricing{grid-template-columns:1fr 1fr}.calc{grid-template-columns:1fr}nav ul li.hide-m{display:none}}
 @media(max-width:560px){.grid3,.wgrid,.pricing,.kv{grid-template-columns:1fr}.hero{padding:60px 0 50px}}
+/* crypto checkout */
+.btn-block{display:block;width:100%;text-align:center}
+.btn-crypto{display:block;width:100%;margin-top:10px;padding:10px 14px;border-radius:10px;border:1px solid rgba(153,69,255,.55);background:rgba(153,69,255,.10);color:#d8b4fe;font-weight:600;font-size:14px;cursor:pointer;transition:.15s}
+.btn-crypto:hover{background:rgba(153,69,255,.22);border-color:#9945ff;color:#fff}
+.pay-note{color:var(--muted);font-size:12px;text-align:center;margin-top:10px}
+.cm-tier{color:var(--accent2);font-weight:700;font-size:12px;letter-spacing:.08em}
+.cm-amt{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.cm-amt small,.cm-lab{color:var(--muted);font-size:13px;display:block}
+.cm-amt b{display:block;font-size:26px;color:#fff}
+.cm-addr{display:flex;gap:8px;align-items:stretch;margin:6px 0 14px}
+.cm-addr code{flex:1;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;word-break:break-all;color:var(--accent2)}
+.cm-addr button{border:1px solid #374151;background:transparent;color:#fff;border-radius:10px;padding:0 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.cm-addr button:hover{border-color:var(--accent)}
+.cm-steps{color:var(--muted);font-size:14px;padding-left:20px;margin:14px 0 18px}.cm-steps li{margin:6px 0}
+#cryptoModal .btn{margin-top:0}
+.cm-actions{display:flex;flex-direction:column;gap:10px}
+.cm-warn{font-size:12px;color:#fbbf24;margin:12px 0 0}
 </style>
 </head>
 <body>
@@ -120,7 +137,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-s
 
 <section id="pricing"><div class="wrap">
   <h2>Pricing</h2>
-  <p class="sub">One-time payments. No subscriptions.</p>
+  <p class="sub">One-time payments. No subscriptions. Pay by Card / PayPal on Gumroad, or instantly with USDC / SOL on Solana (Phantom).</p>
   <div class="pricing">
     <div class="plan" id="free">
       <h3>Free Starter Pack</h3><div class="price">$0</div>
@@ -136,12 +153,14 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-s
       <span class="tag" style="align-self:flex-start">MOST POPULAR</span>
       <h3>Pro Vault</h3><div class="price">$49 <small>one-time</small></div>
       <ul><li>All 15 workflows across 5 categories</li><li>Master Setup Playbook</li><li>Prompt Library with ready-made variations</li><li>Free updates to the bundle</li></ul>
-      <a class="btn btn-primary" href="https://getflowvault.gumroad.com/l/flowvault-pro" target="_blank" rel="noopener">Get the Pro Vault</a>
+      <a class="btn btn-primary btn-block" href="https://getflowvault.gumroad.com/l/flowvault-pro" target="_blank" rel="noopener">Pay with Card / PayPal — $49</a>
+      <button type="button" class="btn-crypto" onclick="openCrypto('pro')">Instant Pay with USDC / SOL (Phantom)</button>
     </div>
     <div class="plan">
       <h3>Done-For-You 48-Hour Install</h3><div class="price">$299 <small>one-time</small></div>
       <ul><li>Up to 3 workflows installed in your n8n</li><li>Customized to your apps and tone</li><li>Tested end-to-end within 48 hours</li><li>Includes the full Pro Vault</li></ul>
-      <a class="btn btn-ghost" href="https://getflowvault.gumroad.com/l/dfy-install" target="_blank" rel="noopener">Order the Install</a>
+      <a class="btn btn-ghost btn-block" href="https://getflowvault.gumroad.com/l/dfy-install" target="_blank" rel="noopener">Pay with Card / PayPal — $299</a>
+      <button type="button" class="btn-crypto" onclick="openCrypto('dfy')">Instant Pay with USDC / SOL (Phantom)</button>
     </div>
   </div>
 </div></section>
@@ -153,7 +172,7 @@ footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-s
   <details><summary>Are AI costs included?</summary><p>No. AI usage is billed by your own OpenAI account. Using gpt-4o-mini keeps costs low.</p></details>
   <details><summary>Will workflows send emails automatically?</summary><p>Support and content workflows create drafts so you approve before sending. Check each workflow's notes before activating.</p></details>
   <details><summary>Can I use them for clients?</summary><p>Yes — use and modify them for your own business or clients. Please don't resell or redistribute the files.</p></details>
-  <details><summary>How do I get the Done-For-You install?</summary><p>Order the $299 install on Gumroad. After purchase, reply to your Gumroad receipt with your n8n details and which workflows you want.</p></details>
+  <details><summary>How do I get the Done-For-You install?</summary><p>Order the $299 install on Gumroad (Card / PayPal), or pay instantly with USDC / SOL via the Phantom button. Gumroad buyers: reply to your Gumroad receipt with your n8n details and which workflows you want. Crypto buyers: email us your transaction signature and we'll send the intake right away.</p></details>
 </div></section>
 
 <footer><div class="wrap">© 2026 FlowVault · Not affiliated with n8n or OpenAI · <a href="https://github.com/vonisthegoat/flowvault-n8n-workflows" target="_blank" rel="noopener">GitHub</a> · <a href="#pricing">Pricing</a></div></footer>
@@ -201,6 +220,56 @@ $("vTeam").textContent=t+(t===1?" person":" people");$("vRate").textContent="$"+
 $("rHours").textContent=hrs.toFixed(1)+" h";$("rMonth").textContent=fmt(yr/12);$("rYear").textContent=fmt(yr);
 const days=49/(wk/7);$("rPay").textContent=days<1?Math.max(1,Math.round(days*24))+" hours":(days<14?days.toFixed(1)+" days":(days/7).toFixed(1)+" weeks")}
 ["team","rate","wf"].forEach(id=>$(id).oninput=calc);calc();
+</script>
+<div class="modal" id="cryptoModal" role="dialog" aria-modal="true" aria-labelledby="cmTitle"><div class="box">
+  <button class="close" id="cmClose" aria-label="Close">×</button>
+  <div class="cm-tier" id="cmTier">INSTANT SOLANA CHECKOUT</div>
+  <h3 id="cmTitle" style="font-size:22px;margin:6px 0">Instant Solana Checkout</h3>
+  <div class="cm-amt"><small>Exact amount</small><b id="cmAmt">49 USDC</b><small id="cmAmtSub">on Solana (SPL USDC), or the equivalent value in SOL</small></div>
+  <span class="cm-lab">Receiving Solana address</span>
+  <div class="cm-addr"><code id="cmAddr">AqvY47ossjGr3XugMT29oPb2sPSZ3ocHJYTiZhX4JbEB</code><button type="button" id="cmCopy">Copy Address</button></div>
+  <div class="cm-actions">
+    <a class="btn btn-primary btn-block" id="cmPay" href="#">Open in Phantom / Solana Pay</a>
+  </div>
+  <ol class="cm-steps">
+    <li><b>Step 1:</b> Send the exact amount above in USDC (or equivalent SOL) on the <b>Solana</b> network to the address, using Phantom or any Solana wallet.</li>
+    <li><b>Step 2:</b> After sending, click <b>Send Tx Hash for Delivery</b> and paste your transaction signature. <span id="cmDeliver">You'll receive the Pro Vault zip</span> within minutes.</li>
+  </ol>
+  <a class="btn btn-ghost btn-block" id="cmMail" href="#">Send Tx Hash for Delivery</a>
+  <p class="cm-warn">Only send on the Solana network. Double-check the address before sending.</p>
+</div></div>
+
+<script>
+(function(){
+  var ADDR="AqvY47ossjGr3XugMT29oPb2sPSZ3ocHJYTiZhX4JbEB";
+  var USDC="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  var MAIL="h3vvhbmr+orders@mail.grokbot.com";
+  var TIERS={
+    pro:{name:"Pro Vault",amt:49,msg:"FlowVault+Pro+Vault",subject:"FlowVault Order - Pro Vault ($49 USDC/SOL)",deliver:"You'll receive the Pro Vault zip"},
+    dfy:{name:"Done-For-You Install",amt:299,msg:"FlowVault+DFY+Install",subject:"FlowVault Order - DFY Install ($299 USDC/SOL)",deliver:"You'll receive the DFY intake form"}
+  };
+  var m=document.getElementById("cryptoModal");
+  function closeCrypto(){m.classList.remove("open")}
+  window.openCrypto=function(t){
+    var T=TIERS[t]||TIERS.pro;
+    document.getElementById("cmTier").textContent="INSTANT SOLANA CHECKOUT · $"+T.amt+" "+T.name.toUpperCase();
+    document.getElementById("cmTitle").textContent="Instant Solana Checkout — "+T.name;
+    document.getElementById("cmAmt").textContent=T.amt+" USDC";
+    document.getElementById("cmDeliver").textContent=T.deliver;
+    document.getElementById("cmPay").href="solana:"+ADDR+"?amount="+T.amt+"&spl-token="+USDC+"&label=FlowVault&message="+T.msg;
+    document.getElementById("cmMail").href="mailto:"+MAIL+"?subject="+encodeURIComponent(T.subject)+"&body="+encodeURIComponent("Transaction signature: ");
+    var c=document.getElementById("cmCopy");c.textContent="Copy Address";
+    m.classList.add("open");
+  };
+  document.getElementById("cmClose").onclick=closeCrypto;
+  m.onclick=function(e){if(e.target===m)closeCrypto()};
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")closeCrypto()});
+  document.getElementById("cmCopy").onclick=function(){
+    var btn=this,done=function(){btn.textContent="Copied ✓";setTimeout(function(){btn.textContent="Copy Address"},1800)};
+    function fallback(){var ta=document.createElement("textarea");ta.value=ADDR;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){}document.body.removeChild(ta)}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(ADDR).then(done,fallback)}else{fallback()}
+  };
+})();
 </script>
 </body>
 </html>

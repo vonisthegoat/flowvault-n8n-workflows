@@ -51,6 +51,8 @@ The **FlowVault Pro Vault** includes 15 workflows across 5 categories, a master 
 Want these running in your business without touching n8n? We install and customize up to 3 workflows in your n8n within 48 hours — **$299**.
 
 👉 **Get the Done-For-You Install ($299):** https://getflowvault.gumroad.com/l/dfy-install  
+
+💳 **Payment options:** pay by Card/PayPal on Gumroad, or instantly via USDC/SOL on Solana using the **Instant Pay with USDC / SOL (Phantom)** buttons on the [FlowVault storefront](https://vonisthegoat.github.io/flowvault-n8n-workflows/).
 🌐 **Storefront:** https://vonisthegoat.github.io/flowvault-n8n-workflows/
 
 ---
